@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Die from "./components/Die";
 import { nanoid } from "nanoid";
+import ReactConfetti from "react-confetti";
 
 function App() {
   function generateAllNewDice() {
@@ -16,7 +17,7 @@ function App() {
     return randomNumberObject;
   }
 
-  const [dieNumber, setDieNumber] = useState(generateAllNewDice());
+  const [dieNumber, setDieNumber] = useState(() => generateAllNewDice());
 
   function hold(id) {
     setDieNumber((prevDies) =>
@@ -39,22 +40,38 @@ function App() {
   });
 
   function handleClick() {
-    setDieNumber((prevDies) =>
-      prevDies.map((die) =>
-        !die.isHeld ? { ...die, value: Math.ceil(Math.random() * 6) } : die,
-      ),
-    );
+    if (!gameWon) {
+      setDieNumber((prevDies) =>
+        prevDies.map((die) =>
+          !die.isHeld ? { ...die, value: Math.ceil(Math.random() * 6) } : die,
+        ),
+      );
+    } else {
+      setDieNumber(generateAllNewDice());
+    }
   }
 
-  if (
+  const gameWon =
     dieNumber.every((die) => die.isHeld) &&
-    dieNumber.every((die) => die.value === dieNumber[0].value)
-  ) {
-    console.log("Game won");
-  }
+    dieNumber.every((die) => die.value === dieNumber[0].value);
 
+  const [width, setWidth] = useState();
+  const [height, setHeight] = useState();
+  useEffect(() => {
+    function windowWidth() {
+      setWidth(window.innerWidth);
+      setHeight(window.innerHeight);
+    }
+    window.addEventListener("resize", windowWidth);
+  }, [width, height]);
   return (
     <main>
+      {gameWon && <ReactConfetti height={height} width={width} />}
+      <div aria-live="polite" className="sr-only">
+        {gameWon && (
+          <p>Congratulations! You won! Press "New Game" to start again.</p>
+        )}
+      </div>
       <h1 className="title">Tenzies</h1>
       <p className="instructions">
         Roll until all dice are the same. Click each die to freeze it at its
@@ -63,7 +80,7 @@ function App() {
       <div className="dice-container">{dies}</div>
 
       <button className="roll-dice" onClick={handleClick}>
-        Roll Dice
+        {gameWon ? "New Game" : "Roll Dice"}
       </button>
     </main>
   );
